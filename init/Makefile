@@ -13,4 +13,4 @@ clean:
 	rm -f $(TARGET)
 
 exec: all
-	sh scripts/pack_initrmafs.sh && sh scripts/start_system.sh
+	sh -c "cd .. && scripts/pack_initramfs.sh && scripts/start_system.sh"

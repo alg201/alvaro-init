@@ -5,7 +5,7 @@
 #include "logger/logger.h"
 #define INVALID_STATUS -1
 
-int main(int argc, char** argv){
+int main(){
     pid_t actualpid = getpid();
 
     printf("PID actual: %d\n", actualpid);
