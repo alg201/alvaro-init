@@ -1,28 +1,66 @@
 #include "logger.h"
+#define NOT_INITIALICED -1
 
-int __fds[3];
-enum fds_errors status = NO_ERROR;
+static int __fds[3] = {NOT_INITIALICED, NOT_INITIALICED, NOT_INITIALICED};
+static enum e_fds_errors __status = NO_ERROR;
 
-enum fds_errors open_fds(){
+/**
+    Function that tries to open the file descriptors to diferent
+    devices. This function returns a bit-wise or
+    of the the errors that ocurred during opening the FD.
+    Returns NO_ERROR in case of no errors happened.
+    Returns CONSOLE_COULD_NOT_BE_OPEN if /dev/console device
+    cannot be oppened. 
+    Returns KMSG_COULD_NOT_BE_OPEN if /dev/kmsg device
+    cannot be oppened. 
+    Returns NULL_IS_NOT_NULL if /dev/null device
+    cannot be oppened. 
+*/
+enum e_fds_errors open_fds(){
     __fds[CONSOLE] = open("/dev/console", O_WRONLY);
     if(__fds[CONSOLE] == -1){
-        status |= CONSOLE_COULD_NOT_BE_OPEN;
+        __status |= CONSOLE_COULD_NOT_BE_OPEN;
     }
 
     __fds[KMSG] = open("/dev/kmsg", O_WRONLY);
     if(__fds[KMSG] == -1){
-        status |= KMSG_COULD_NOT_BE_OPEN;
+        __status |= KMSG_COULD_NOT_BE_OPEN;
     }
 
     __fds[NULL_FD] = open("/dev/null", O_WRONLY);
     if(__fds[NULL_FD] == -1){
-        status |= NULL_IS_NOT_NULL;
+        __status |= NULL_IS_NOT_NULL;
     }
 
-    return status;
+    return __status;
 }
 
-int log_message(const char* data){
-
-    return 0;
+/**
+    Returns which file descriptor should be use when logging a message.
+    This can return NO_FD in case no file descriptor could be used. 
+*/
+static enum e_fds fallback_schedule(){
+    return CONSOLE;
 }
+
+/**
+    Tries to log the data to the file decriptor on fds[fd_id].
+    Returns if the file descriptor could be or couldn't be used using
+    the e_fds_errors.
+*/
+enum e_fds_errors log_message_to(const char* data, const enum e_fds fd_id){
+    //try to send the message to the the fd_id described
+    return NO_ERROR;
+}
+
+enum e_fds_errors log_message(const char* data){
+    if(__fds[CONSOLE] == NOT_INITIALICED){
+        open_fds();
+    }
+    enum e_fds fd_id = fallback_schedule();
+    if(fd_id == NO_FD){
+        return __status; //as it failed to assign one FD
+    }
+    return log_message_to(data, fd_id);
+}
+
