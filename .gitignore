@@ -2,3 +2,5 @@ initramfs/rootfs/dev/*
 initramfs.cpio.gz
 kernels/
 initramfs/rootfs/init
+compile_commands.json
+.cache

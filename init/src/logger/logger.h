@@ -3,6 +3,8 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/sysmacros.h>
+#include "../utils.h"
 
 enum e_fds{
     CONSOLE,
@@ -20,5 +22,9 @@ enum e_fds_errors{
 };
 
 enum e_fds_errors open_fds();
+
+const struct dev_tuple CONSOLE_DEV_T = {0x5, 0x1};
+const struct dev_tuple KMSG_DEV_T = {0x1, 0xb};
+const struct dev_tuple NULL_DEV_T = {0x5, 0x3};
 
 #endif

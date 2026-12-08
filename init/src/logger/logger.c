@@ -1,4 +1,8 @@
 #include "logger.h"
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
+#include <sys/types.h>
 #define NOT_INITIALICED -1
 
 static int __fds[3] = {NOT_INITIALICED, NOT_INITIALICED, NOT_INITIALICED};
@@ -39,8 +43,36 @@ enum e_fds_errors open_fds(){
     Returns which file descriptor should be use when logging a message.
     This can return NO_FD in case no file descriptor could be used. 
 */
-static enum e_fds fallback_schedule(){
-    return CONSOLE;
+static enum e_fds __fallback_schedule(){
+    if(__status & CONSOLE_COULD_NOT_BE_OPEN){
+        struct stat st;
+        int fd = open("/dev/kmsg", O_WRONLY);
+        int ret_val = fstat(fd, &st);
+        if(fd != -1 && ret_val != -1 && 
+            major(st.st_dev) == CONSOLE_DEV_T.major && 
+            minor(st.st_dev) == CONSOLE_DEV_T.minor){
+            __status ^= CONSOLE_COULD_NOT_BE_OPEN;
+            return CONSOLE;
+        }
+    } else {
+        return CONSOLE;
+    }
+    
+    if(__status & KMSG_COULD_NOT_BE_OPEN){
+        struct stat st;
+        int fd = open("/dev/kmsg", O_WRONLY);
+        int ret_val = fstat(fd, &st);
+        if(fd != -1 && ret_val != -1 &&
+             major(st.st_dev) == KMSG_DEV_T.major &&
+             minor(st.st_dev) == KMSG_DEV_T.minor){
+            __status ^= KMSG_COULD_NOT_BE_OPEN;
+            return KMSG;
+        }
+    } else {
+        return KMSG;
+    }
+
+    return NO_FD;
 }
 
 /**
@@ -57,7 +89,7 @@ enum e_fds_errors log_message(const char* data){
     if(__fds[CONSOLE] == NOT_INITIALICED){
         open_fds();
     }
-    enum e_fds fd_id = fallback_schedule();
+    enum e_fds fd_id = __fallback_schedule();
     if(fd_id == NO_FD){
         return __status; //as it failed to assign one FD
     }
