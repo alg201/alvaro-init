@@ -1,7 +1,5 @@
 #include "logger.h"
 #include <fcntl.h>
-#include <sys/stat.h>
-#include <sys/sysmacros.h>
 #include <sys/types.h>
 #define NOT_INITIALICED -1
 
@@ -46,11 +44,10 @@ enum e_fds_errors open_fds(){
 static enum e_fds __fallback_schedule(){
     if(__status & CONSOLE_COULD_NOT_BE_OPEN){
         struct stat st;
-        int fd = open("/dev/kmsg", O_WRONLY);
-        int ret_val = fstat(fd, &st);
-        if(fd != -1 && ret_val != -1 && 
-            major(st.st_dev) == CONSOLE_DEV_T.major && 
-            minor(st.st_dev) == CONSOLE_DEV_T.minor){
+        int ret_val = fstat(__fds[CONSOLE], &st);
+        if(ret_val != -1 && 
+            major(st.st_rdev) == CONSOLE_DEV_T.major && 
+            minor(st.st_rdev) == CONSOLE_DEV_T.minor){
             __status ^= CONSOLE_COULD_NOT_BE_OPEN;
             return CONSOLE;
         }
@@ -60,11 +57,10 @@ static enum e_fds __fallback_schedule(){
     
     if(__status & KMSG_COULD_NOT_BE_OPEN){
         struct stat st;
-        int fd = open("/dev/kmsg", O_WRONLY);
-        int ret_val = fstat(fd, &st);
-        if(fd != -1 && ret_val != -1 &&
-             major(st.st_dev) == KMSG_DEV_T.major &&
-             minor(st.st_dev) == KMSG_DEV_T.minor){
+        int ret_val = fstat(__fds[KMSG], &st);
+        if(ret_val != -1 &&
+             major(st.st_rdev) == KMSG_DEV_T.major &&
+             minor(st.st_rdev) == KMSG_DEV_T.minor){
             __status ^= KMSG_COULD_NOT_BE_OPEN;
             return KMSG;
         }
